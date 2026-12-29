@@ -1,0 +1,86 @@
+@host = http://localhost:5080
+# Kullanıcılar: 1 Ayşe (Yönetici), 2 Mehmet, 3 Zeynep, 4 Can
+# Boş veritabanında sırayla çalıştırın: ilk görevin Id'si 1 olur.
+
+### Kullanıcılar
+GET {{host}}/api/users
+X-User-Id: 1
+
+### Görev oluştur (Mehmet'e)
+POST {{host}}/api/tasks
+X-User-Id: 1
+Content-Type: application/json
+
+{ "title": "Giriş sayfası hatası", "assigneeId": 2, "priority": "High", "dueDate": "2027-02-01" }
+
+### Liste: filtre ve sayfa
+GET {{host}}/api/tasks?status=ToDo&assigneeId=2&page=1&pageSize=10
+X-User-Id: 2
+
+### Alt görev ekle
+POST {{host}}/api/tasks/1/subtasks
+X-User-Id: 2
+Content-Type: application/json
+
+{ "title": "Hatayı yeniden üret" }
+
+### HATA 409: ToDo'dan doğrudan Done
+PUT {{host}}/api/tasks/1/status
+X-User-Id: 2
+Content-Type: application/json
+
+{ "status": "Done" }
+
+### HATA 403: Zeynep, Mehmet'in görevini ilerletemez
+PUT {{host}}/api/tasks/1/status
+X-User-Id: 3
+Content-Type: application/json
+
+{ "status": "InProgress" }
+
+### Mehmet görevi başlatır
+PUT {{host}}/api/tasks/1/status
+X-User-Id: 2
+Content-Type: application/json
+
+{ "status": "InProgress" }
+
+### HATA 409: açık alt görev varken Done
+PUT {{host}}/api/tasks/1/status
+X-User-Id: 2
+Content-Type: application/json
+
+{ "status": "Done" }
+
+### Alt görevi tamamla
+POST {{host}}/api/tasks/1/subtasks/1/complete
+X-User-Id: 2
+
+### Artık Done olabilir
+PUT {{host}}/api/tasks/1/status
+X-User-Id: 2
+Content-Type: application/json
+
+{ "status": "Done" }
+
+### Durum geçmişi
+GET {{host}}/api/tasks/1/history
+X-User-Id: 1
+
+### Görevi güncelle
+PUT {{host}}/api/tasks/1
+X-User-Id: 1
+Content-Type: application/json
+
+{ "title": "Giriş sayfası hatası (çözüldü)", "assigneeId": 2, "priority": "Low", "dueDate": "2027-02-01" }
+
+### İş yükü raporu
+GET {{host}}/api/reports/workload
+X-User-Id: 1
+
+### HATA 401: kullanıcı yok
+GET {{host}}/api/tasks
+
+### Görevi sil
+DELETE {{host}}/api/tasks/1
+X-User-Id: 1
